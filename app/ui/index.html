@@ -1,0 +1,410 @@
+<!DOCTYPE html>
+<html lang="bn" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CodeCouncil — Programming Languages Group Chat</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="/static/js/app.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.14.3/dist/cdn.min.js"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.10.0/styles/atom-one-dark.min.css" />
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.10.0/highlight.min.js"></script>
+  <link rel="stylesheet" href="/static/css/studio.css" />
+</head>
+<body x-data="codeCouncilApp()">
+
+  <!-- ==================== STUDIO MODE (16:9) ==================== -->
+  <div class="h-screen w-screen flex overflow-hidden" x-show="!reelMode">
+
+    <!-- LEFT SIDEBAR -->
+    <aside class="w-72 shrink-0 flex flex-col border-r" style="background: var(--bg-sidebar); border-color: var(--border-subtle);">
+      <div class="p-4 border-b flex items-center justify-between" style="border-color: var(--border-subtle);">
+        <div>
+          <h1 class="text-lg font-bold tracking-tight flex items-center gap-2">
+            <span class="inline-block w-2.5 h-2.5 rounded-full bg-emerald-400"></span>
+            <span x-text="t.app_title || 'CodeCouncil'"></span>
+          </h1>
+          <p class="text-xs" style="color: var(--text-secondary);" x-text="t.app_subtitle"></p>
+        </div>
+        <button @click="toggleTheme()" class="p-2 rounded-lg border text-xs hover:opacity-80" style="border-color: var(--border-subtle);" title="Theme">
+          <span x-text="theme === 'dark' ? '☀️' : '🌙'"></span>
+        </button>
+      </div>
+
+      <!-- Action Buttons -->
+      <div class="p-3 space-y-2 border-b" style="border-color: var(--border-subtle);">
+        <button @click="resetWorkspace()" class="w-full py-2 px-3 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-sm font-semibold flex items-center justify-center gap-2 transition">
+          <span>＋</span> <span x-text="t.new_task || 'New Task'"></span>
+        </button>
+        <button @click="playDemoChat()" class="w-full py-2 px-3 rounded-xl bg-emerald-600/20 hover:bg-emerald-600/30 text-emerald-400 border border-emerald-500/30 text-sm font-semibold flex items-center justify-center gap-2 transition">
+          <span>🎬</span> <span x-text="t.demo_chat || 'Play Demo Chat'"></span>
+        </button>
+      </div>
+
+      <!-- Quick Settings -->
+      <div class="p-3 space-y-2.5 border-b text-xs overflow-y-auto chat-scroll" style="border-color: var(--border-subtle);">
+        <div>
+          <label class="block mb-1 font-medium" style="color: var(--text-secondary);" x-text="t.decision_mode"></label>
+          <select x-model="settings.decision_mode" @change="saveSettings()" class="w-full rounded-lg px-2.5 py-1.5 border bg-transparent" style="border-color: var(--border-subtle);">
+            <option value="democratic" class="bg-slate-900" x-text="t.democratic"></option>
+            <option value="moderated" class="bg-slate-900" x-text="t.moderated"></option>
+          </select>
+        </div>
+        <div>
+          <label class="block mb-1 font-medium" style="color: var(--text-secondary);" x-text="t.human_participation"></label>
+          <select x-model="settings.human_participation" @change="saveSettings()" class="w-full rounded-lg px-2.5 py-1.5 border bg-transparent" style="border-color: var(--border-subtle);">
+            <option value="autonomous" class="bg-slate-900" x-text="t.autonomous"></option>
+            <option value="interactive" class="bg-slate-900" x-text="t.interactive"></option>
+          </select>
+        </div>
+        <div class="grid grid-cols-2 gap-2">
+          <div>
+            <label class="block mb-1 font-medium" style="color: var(--text-secondary);" x-text="t.chat_language"></label>
+            <select x-model="settings.chat_language" @change="saveSettings()" class="w-full rounded-lg px-2 py-1.5 border bg-transparent" style="border-color: var(--border-subtle);">
+              <option value="bn" class="bg-slate-900">বাংলা (bn)</option>
+              <option value="en" class="bg-slate-900">English (en)</option>
+            </select>
+          </div>
+          <div>
+            <label class="block mb-1 font-medium" style="color: var(--text-secondary);" x-text="t.ui_language"></label>
+            <select x-model="settings.ui_language" @change="saveSettings()" class="w-full rounded-lg px-2 py-1.5 border bg-transparent" style="border-color: var(--border-subtle);">
+              <option value="bn" class="bg-slate-900">বাংলা</option>
+              <option value="en" class="bg-slate-900">English</option>
+            </select>
+          </div>
+        </div>
+        <div class="flex items-center justify-between pt-1">
+          <span style="color: var(--text-secondary);" x-text="t.dynamic_summon"></span>
+          <input type="checkbox" x-model="settings.allow_dynamic_summon" @change="saveSettings()" class="accent-indigo-500 h-4 w-4" />
+        </div>
+        <div class="flex items-center justify-between">
+          <span style="color: var(--text-secondary);" x-text="t.sound_effects"></span>
+          <input type="checkbox" x-model="settings.sound_effects" @change="saveSettings()" class="accent-indigo-500 h-4 w-4" />
+        </div>
+      </div>
+
+      <!-- Task History -->
+      <div class="flex-1 overflow-y-auto chat-scroll p-3">
+        <div class="text-xs font-semibold uppercase tracking-wider mb-2" style="color: var(--text-muted);" x-text="t.history"></div>
+        <template x-if="tasks.length === 0">
+          <p class="text-xs" style="color: var(--text-muted);" x-text="t.no_tasks"></p>
+        </template>
+        <div class="space-y-1.5">
+          <template x-for="item in tasks" :key="item.task_id">
+            <button @click="loadSavedTask(item.task_id)"
+              class="w-full text-left p-2 rounded-lg border text-xs transition hover:border-indigo-500/50"
+              :class="currentTaskId === item.task_id ? 'border-indigo-500 bg-indigo-500/10' : ''"
+              style="border-color: var(--border-subtle);">
+              <div class="font-semibold truncate" x-text="`#${item.task_id} ${item.prompt}`"></div>
+              <div class="text-[11px] mt-0.5 flex justify-between" style="color: var(--text-muted);">
+                <span x-text="item.decision_mode"></span>
+                <span x-text="item.chat_language"></span>
+              </div>
+            </button>
+          </template>
+        </div>
+      </div>
+    </aside>
+
+    <!-- CENTER STAGE: GROUP CHAT -->
+    <main class="flex-1 flex flex-col min-w-0 chat-canvas">
+      <!-- Top Group Header -->
+      <header class="h-14 px-4 border-b flex items-center justify-between shrink-0" style="background: var(--bg-sidebar); border-color: var(--border-subtle);">
+        <div class="flex items-center gap-3 min-w-0">
+          <div class="flex -space-x-2">
+            <template x-for="ag in agents.filter(a => a.enabled).slice(0, 5)" :key="ag.id">
+              <span class="w-7 h-7 rounded-full flex items-center justify-center text-[10px] font-bold text-slate-950 ring-2 ring-slate-900"
+                    :style="`background:${ag.avatar_color}`" x-text="ag.badge"></span>
+            </template>
+          </div>
+          <div class="min-w-0">
+            <div class="text-sm font-bold truncate" x-text="currentPrompt || (t.app_subtitle || 'Group Chat')"></div>
+            <div class="text-[11px]" style="color: var(--text-secondary);">
+              <span x-text="agents.filter(a => a.enabled).length"></span> <span x-text="t.members_online"></span>
+            </div>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-2">
+          <!-- Replay Controls -->
+          <template x-if="activeLogEvents.length > 0 && !isRunning">
+            <div class="flex items-center gap-1.5">
+              <button @click="isReplaying ? toggleReplayPause() : startReplay()" class="px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-amber-500/20 text-amber-300 border border-amber-500/30 hover:bg-amber-500/30">
+                <span x-text="isReplaying ? (replayPaused ? '▶ ' + (t.resume || 'Resume') : '⏸ ' + (t.pause || 'Pause')) : '▶ ' + (t.replay_video || 'Replay')"></span>
+              </button>
+              <button @click="cycleReplaySpeed()" class="px-2 py-1.5 rounded-lg text-xs font-mono border" style="border-color: var(--border-subtle);" x-text="`${replaySpeed}x`"></button>
+            </div>
+          </template>
+
+          <button @click="reelMode = true" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-pink-600 hover:bg-pink-500 text-white transition">
+            🎬 <span x-text="t.reel_mode || 'Reel Mode (9:16)'"></span>
+          </button>
+          <button @click="showRightPanel = !showRightPanel" class="px-2.5 py-1.5 rounded-lg text-xs border" style="border-color: var(--border-subtle);">
+            ☰
+          </button>
+        </div>
+      </header>
+
+      <!-- Messages Feed -->
+      <div id="chat-scroll-container" class="flex-1 overflow-y-auto chat-scroll p-4 md:p-6 space-y-3.5">
+        <template x-for="item in chatItems" :key="item.uid">
+          <div>
+            <!-- Phase Banner -->
+            <template x-if="item.kind === 'banner'">
+              <div class="flex justify-center my-3 bubble-animate">
+                <span class="px-4 py-1 rounded-full text-xs font-semibold tracking-wide border"
+                      style="background: var(--bg-card); border-color: var(--border-subtle); color: var(--text-secondary);"
+                      x-text="item.text"></span>
+              </div>
+            </template>
+
+            <!-- Guest Joined Banner -->
+            <template x-if="item.kind === 'guest'">
+              <div class="flex justify-center my-3 bubble-animate">
+                <div class="px-4 py-1.5 rounded-full text-xs font-semibold flex items-center gap-2 border border-amber-500/40 bg-amber-500/15 text-amber-300">
+                  <span>🚪</span>
+                  <span x-text="item.guest.name"></span>
+                  <span x-text="t.guest_joined_suffix"></span>
+                  <span class="opacity-75 text-[11px]" x-text="`(${t.summoned_by} ${item.summoned_by})`"></span>
+                </div>
+              </div>
+            </template>
+
+            <!-- Chat Message Bubble -->
+            <template x-if="item.kind === 'message'">
+              <div class="flex items-start gap-2.5 bubble-animate" :class="item.is_human ? 'flex-row-reverse' : ''">
+                <div class="w-9 h-9 rounded-full shrink-0 flex items-center justify-center text-[11px] font-bold text-slate-950 shadow"
+                     :style="`background:${item.avatar_color}`" x-text="item.badge"></div>
+                <div class="max-w-xl px-3.5 py-2.5" :class="item.is_human ? 'chat-bubble-human' : 'chat-bubble'">
+                  <div class="flex items-center gap-2 mb-1">
+                    <span class="text-xs font-bold" :style="item.is_human ? 'color:#4ade80' : `color:${item.avatar_color}`" x-text="item.sender_name"></span>
+                    <span class="text-[10px]" style="color: var(--text-muted);" x-text="`R${item.round}`"></span>
+                  </div>
+
+                  <!-- WhatsApp-style Reply Quote -->
+                  <template x-if="item.reply_to">
+                    <div class="reply-quote px-2.5 py-1.5 mb-2 text-xs">
+                      <div class="font-semibold text-[11px]" style="color: var(--text-secondary);" x-text="item.reply_to.sender_name"></div>
+                      <div class="truncate opacity-80" x-text="item.reply_to.snippet"></div>
+                    </div>
+                  </template>
+
+                  <p class="text-[15px] leading-relaxed whitespace-pre-wrap" x-text="item.content"></p>
+                </div>
+              </div>
+            </template>
+
+            <!-- Final Squad Reveal Card -->
+            <template x-if="item.kind === 'squad'">
+              <div class="my-4 p-4 rounded-2xl border bubble-animate" style="background: var(--bg-card); border-color: var(--border-subtle);">
+                <div class="text-sm font-bold mb-2 text-emerald-400" x-text="t.squad_locked"></div>
+                <p class="text-xs mb-3" style="color: var(--text-secondary);" x-text="item.plan.task_summary"></p>
+                <div class="space-y-2">
+                  <template x-for="sel in item.plan.selected_agents" :key="sel.agent_id">
+                    <div class="p-2.5 rounded-xl border flex items-center justify-between text-xs" style="border-color: var(--border-subtle);">
+                      <div>
+                        <span class="font-bold" :style="`color:${agentColorById(sel.agent_id)}`" x-text="agentNameById(sel.agent_id)"></span>
+                        <span class="ml-2" style="color: var(--text-secondary);" x-text="sel.assigned_role"></span>
+                      </div>
+                      <div class="font-mono text-[11px] text-emerald-400" x-text="sel.files.join(', ')"></div>
+                    </div>
+                  </template>
+                </div>
+              </div>
+            </template>
+          </div>
+        </template>
+
+        <!-- Typing Indicator -->
+        <template x-if="typingAgent">
+          <div class="flex items-center gap-2.5 bubble-animate">
+            <div class="w-8 h-8 rounded-full flex items-center justify-center text-[10px] font-bold text-slate-950"
+                 :style="`background:${typingAgent.avatar_color}`" x-text="typingAgent.badge"></div>
+            <div class="chat-bubble px-3.5 py-2 flex items-center gap-2 text-xs" style="color: var(--text-secondary);">
+              <span class="font-semibold" :style="`color:${typingAgent.avatar_color}`" x-text="typingAgent.agent_name"></span>
+              <span x-text="t.typing_suffix"></span>
+              <span class="flex items-center gap-1 ml-1">
+                <span class="typing-dot"></span><span class="typing-dot"></span><span class="typing-dot"></span>
+              </span>
+            </div>
+          </div>
+        </template>
+      </div>
+
+      <!-- Interactive Human-in-the-Loop Input Bar -->
+      <template x-if="humanWaitRound !== null">
+        <div class="px-4 py-2.5 border-t bg-emerald-950/30 flex items-center gap-2" style="border-color: var(--border-subtle);">
+          <input type="text" x-model="humanInputText" @keydown.enter="sendHumanMessage(false)"
+                 :placeholder="t.human_prompt_placeholder"
+                 class="flex-1 rounded-xl px-3.5 py-2 text-sm border bg-transparent focus:outline-none focus:border-emerald-500"
+                 style="border-color: var(--border-subtle);" />
+          <button @click="sendHumanMessage(false)" class="px-3.5 py-2 rounded-xl bg-emerald-600 text-white text-xs font-semibold" x-text="t.send"></button>
+          <button @click="sendHumanMessage(true)" class="px-3 py-2 rounded-xl border text-xs" style="border-color: var(--border-subtle);" x-text="t.skip"></button>
+        </div>
+      </template>
+
+      <!-- Task Prompt Input Bar -->
+      <footer class="p-3 border-t" style="background: var(--bg-sidebar); border-color: var(--border-subtle);">
+        <div class="flex items-center gap-2">
+          <input type="text" x-model="taskInput" @keydown.enter="startTask()" :disabled="isRunning"
+                 :placeholder="t.task_placeholder"
+                 class="flex-1 rounded-xl px-4 py-2.5 text-sm border bg-transparent focus:outline-none focus:border-indigo-500"
+                 style="border-color: var(--border-subtle);" />
+          <button @click="startTask()" :disabled="isRunning || !taskInput.trim()"
+                  class="px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 disabled:opacity-40 text-white text-sm font-semibold transition"
+                  x-text="t.start_debate"></button>
+        </div>
+      </footer>
+    </main>
+
+    <!-- RIGHT PANEL: SQUAD & CODE VIEWER -->
+    <aside x-show="showRightPanel" class="w-80 shrink-0 border-l flex flex-col" style="background: var(--bg-sidebar); border-color: var(--border-subtle);">
+      <div class="p-2 border-b flex gap-1" style="border-color: var(--border-subtle);">
+        <button @click="rightTab = 'squad'" class="flex-1 py-1.5 rounded-lg text-xs font-semibold"
+                :class="rightTab === 'squad' ? 'bg-indigo-600 text-white' : ''" x-text="t.squad_tab"></button>
+        <button @click="rightTab = 'files'" class="flex-1 py-1.5 rounded-lg text-xs font-semibold"
+                :class="rightTab === 'files' ? 'bg-indigo-600 text-white' : ''" x-text="t.files_tab"></button>
+      </div>
+
+      <!-- Squad & Official Docs Tab -->
+      <div x-show="rightTab === 'squad'" class="flex-1 overflow-y-auto chat-scroll p-3 space-y-2">
+        <template x-for="ag in agents" :key="ag.id">
+          <div class="p-2.5 rounded-xl border text-xs" style="border-color: var(--border-subtle); background: var(--bg-card);">
+            <div class="flex items-center justify-between">
+              <div class="flex items-center gap-2">
+                <span class="w-6 h-6 rounded-full flex items-center justify-center text-[9px] font-bold text-slate-950"
+                      :style="`background:${ag.avatar_color}`" x-text="ag.badge"></span>
+                <span class="font-semibold" x-text="ag.name"></span>
+              </div>
+              <div class="flex items-center gap-1.5">
+                <span x-show="isSelectedAgent(ag.id)" class="text-[10px] px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-400">✅</span>
+                <span x-show="isBenchedAgent(ag.id)" class="text-[10px] px-1.5 py-0.5 rounded bg-slate-500/20 text-slate-400">🪑</span>
+                <input type="checkbox" :checked="ag.enabled" @change="toggleAgent(ag)" class="accent-indigo-500" />
+              </div>
+            </div>
+            <template x-if="ag.official_docs && ag.official_docs.length">
+              <div class="mt-1.5 flex flex-wrap gap-1.5">
+                <template x-for="docUrl in ag.official_docs" :key="docUrl">
+                  <a :href="docUrl" target="_blank" rel="noopener" class="text-[10px] text-indigo-400 hover:underline truncate max-w-full" x-text="docUrl"></a>
+                </template>
+              </div>
+            </template>
+          </div>
+        </template>
+      </div>
+
+      <!-- Files & Code Viewer Tab -->
+      <div x-show="rightTab === 'files'" class="flex-1 flex flex-col overflow-hidden p-3 space-y-2">
+        <template x-if="currentTaskId && currentTaskId !== 'demo'">
+          <a :href="`/api/tasks/${currentTaskId}/zip`" class="w-full py-1.5 px-3 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold text-center" x-text="t.download_zip"></a>
+        </template>
+        <div class="space-y-1 max-h-36 overflow-y-auto chat-scroll">
+          <template x-for="fpath in Object.keys(generatedFiles)" :key="fpath">
+            <button @click="selectFile(fpath)"
+                    class="w-full text-left px-2.5 py-1.5 rounded-lg text-xs font-mono truncate border"
+                    :class="selectedFilePath === fpath ? 'border-indigo-500 bg-indigo-500/15' : ''"
+                    style="border-color: var(--border-subtle);" x-text="fpath"></button>
+          </template>
+        </div>
+        <div class="flex-1 overflow-auto rounded-xl border p-2 text-xs" style="border-color: var(--border-subtle); background: #0d1117;">
+          <pre><code id="code-preview-block" class="text-[11px]" x-text="selectedFilePath ? generatedFiles[selectedFilePath] : ''"></code></pre>
+        </div>
+      </div>
+    </aside>
+  </div>
+
+  <!-- ==================== 9:16 REEL RECORDING MODE (NO WATERMARKS) ==================== -->
+  <div class="reel-stage-backdrop" x-show="reelMode" x-cloak>
+    <div class="reel-phone-frame">
+      <!-- Clean Mobile Group Header -->
+      <div class="px-4 py-3 border-b flex items-center justify-between shrink-0" style="background: var(--bg-sidebar); border-color: var(--border-subtle);">
+        <div class="flex items-center gap-2.5 min-w-0">
+          <div class="flex -space-x-2">
+            <template x-for="ag in agents.filter(a => a.enabled).slice(0, 4)" :key="ag.id">
+              <span class="w-6 h-6 rounded-full flex items-center justify-center text-[9px] font-bold text-slate-950 ring-2 ring-slate-900"
+                    :style="`background:${ag.avatar_color}`" x-text="ag.badge"></span>
+            </template>
+          </div>
+          <div class="min-w-0">
+            <div class="text-xs font-bold truncate" x-text="currentPrompt || 'CodeCouncil'"></div>
+            <div class="text-[10px]" style="color: var(--text-secondary);" x-text="`${agents.filter(a => a.enabled).length} ${t.members_online || 'online'}`"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 9:16 Chat Feed -->
+      <div id="reel-chat-scroll-container" class="flex-1 overflow-y-auto chat-scroll p-3.5 space-y-3 chat-canvas">
+        <template x-for="item in chatItems" :key="'r-' + item.uid">
+          <div>
+            <template x-if="item.kind === 'banner'">
+              <div class="flex justify-center my-2 bubble-animate">
+                <span class="px-3 py-1 rounded-full text-[11px] font-semibold border"
+                      style="background: var(--bg-card); border-color: var(--border-subtle); color: var(--text-secondary);"
+                      x-text="item.text"></span>
+              </div>
+            </template>
+            <template x-if="item.kind === 'guest'">
+              <div class="flex justify-center my-2 bubble-animate">
+                <span class="px-3 py-1 rounded-full text-[11px] font-semibold border border-amber-500/40 bg-amber-500/15 text-amber-300"
+                      x-text="`🚪 ${item.guest.name} ${t.guest_joined_suffix || 'joined!'}`"></span>
+              </div>
+            </template>
+            <template x-if="item.kind === 'message'">
+              <div class="flex items-start gap-2 bubble-animate" :class="item.is_human ? 'flex-row-reverse' : ''">
+                <div class="w-8 h-8 rounded-full shrink-0 flex items-center justify-center text-[10px] font-bold text-slate-950"
+                     :style="`background:${item.avatar_color}`" x-text="item.badge"></div>
+                <div class="max-w-[82%] px-3 py-2" :class="item.is_human ? 'chat-bubble-human' : 'chat-bubble'">
+                  <div class="text-[11px] font-bold mb-0.5" :style="item.is_human ? 'color:#4ade80' : `color:${item.avatar_color}`" x-text="item.sender_name"></div>
+                  <template x-if="item.reply_to">
+                    <div class="reply-quote px-2 py-1 mb-1.5 text-[11px]">
+                      <div class="font-semibold" style="color: var(--text-secondary);" x-text="item.reply_to.sender_name"></div>
+                      <div class="truncate opacity-80" x-text="item.reply_to.snippet"></div>
+                    </div>
+                  </template>
+                  <p class="text-[14px] leading-snug" x-text="item.content"></p>
+                </div>
+              </div>
+            </template>
+            <template x-if="item.kind === 'squad'">
+              <div class="p-3 rounded-xl border bubble-animate text-xs" style="background: var(--bg-card); border-color: var(--border-subtle);">
+                <div class="font-bold text-emerald-400 mb-1.5" x-text="t.squad_locked"></div>
+                <template x-for="sel in item.plan.selected_agents" :key="sel.agent_id">
+                  <div class="flex justify-between py-0.5">
+                    <span class="font-semibold" :style="`color:${agentColorById(sel.agent_id)}`" x-text="agentNameById(sel.agent_id)"></span>
+                    <span class="font-mono text-[10px] text-emerald-400" x-text="sel.files.join(', ')"></span>
+                  </div>
+                </template>
+              </div>
+            </template>
+          </div>
+        </template>
+
+        <template x-if="typingAgent">
+          <div class="flex items-center gap-2 bubble-animate">
+            <div class="w-7 h-7 rounded-full flex items-center justify-center text-[9px] font-bold text-slate-950"
+                 :style="`background:${typingAgent.avatar_color}`" x-text="typingAgent.badge"></div>
+            <div class="chat-bubble px-3 py-1.5 flex items-center gap-1.5 text-[11px]" style="color: var(--text-secondary);">
+              <span class="font-semibold" :style="`color:${typingAgent.avatar_color}`" x-text="typingAgent.agent_name"></span>
+              <span class="flex items-center gap-1"><span class="typing-dot"></span><span class="typing-dot"></span><span class="typing-dot"></span></span>
+            </div>
+          </div>
+        </template>
+      </div>
+    </div>
+
+    <!-- Auto-fading Floating Controls -->
+    <div class="reel-floating-controls flex items-center gap-2 bg-slate-900/90 border border-slate-700 px-3 py-1.5 rounded-full text-xs">
+      <button @click="isReplaying ? toggleReplayPause() : startReplay()" class="text-amber-300 font-semibold px-2">
+        <span x-text="isReplaying ? (replayPaused ? '▶' : '⏸') : '▶ Replay'"></span>
+      </button>
+      <button @click="cycleReplaySpeed()" class="font-mono text-slate-300 px-1.5" x-text="`${replaySpeed}x`"></button>
+      <button @click="reelMode = false" class="text-slate-300 hover:text-white px-2" x-text="t.exit_reel || 'Exit'"></button>
+    </div>
+  </div>
+
+</body>
+</html>

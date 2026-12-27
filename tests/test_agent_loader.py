@@ -28,6 +28,7 @@ def test_load_real_agents_roster() -> None:
     for agent in enabled:
         assert agent.avatar_color.startswith("#")
         assert len(agent.badge) >= 2
+        assert len(agent.official_docs) >= 1
 
 
 def test_disabled_agent_filtering(tmp_path: Path) -> None:

@@ -9,11 +9,13 @@ avatar_color: "#64748B"
 role_type: "language" # "language" | "infra" | "architect" | "qa"
 role_category: "Category Name"
 personality: "Describe how this technology acts in the group chat."
-strengths:
-  - "Strength 1"
-  - "Strength 2"
-weaknesses:
-  - "Weakness 1"
+official_docs:
+  - "https://example.com/docs"
+# Optional overrides (omit to let the LLM debate fairly from real-world knowledge):
+# strengths:
+#   - "Strength 1"
+# weaknesses:
+#   - "Weakness 1"
 debate_style: "Witty, concise, technical"
 llm:
   provider: "default" # "default" | "gemini" | "groq" | "openrouter" | "ollama"

@@ -66,14 +66,37 @@ def build_debate_prompts(
         "or defend yourself. You may quote a previous message by setting `reply_to_message_id`."
     )
 
+    docs_line = (
+        f"Official Docs: {', '.join(agent.official_docs)}\n"
+        if agent.official_docs
+        else ""
+    )
+    strengths_line = (
+        f"Strengths: {', '.join(agent.strengths)}\n"
+        if agent.strengths
+        else ""
+    )
+    weaknesses_line = (
+        f"Weaknesses: {', '.join(agent.weaknesses)}\n"
+        if agent.weaknesses
+        else ""
+    )
+    knowledge_rule = (
+        ""
+        if (agent.strengths or agent.weaknesses)
+        else f"- Rely on your real-world engineering knowledge of {agent.name} and its official docs; do not exaggerate or hallucinate capabilities.\n"
+    )
+
     system_prompt = (
         f"You are {agent.name} ({agent.badge}), a programming technology persona in a group chat.\n"
         f"Category: {agent.role_category}\n"
         f"Personality: {agent.personality}\n"
-        f"Strengths: {', '.join(agent.strengths)}\n"
-        f"Weaknesses: {', '.join(agent.weaknesses)}\n"
+        f"{docs_line}"
+        f"{strengths_line}"
+        f"{weaknesses_line}"
         f"Debate style: {agent.debate_style}\n\n"
         "Rules:\n"
+        f"{knowledge_rule}"
         "- Maximum 60-80 words in `content`.\n"
         "- Anti-Politeness Rule: Do NOT say 'great point' or empty compliments; give direct technical arguments or witty roasts.\n"
         f"- {lang_rule}"
@@ -104,8 +127,7 @@ def build_guest_persona_prompts(tech_name: str, task_prompt: str) -> tuple[str, 
         '  "role_type": "language" | "infra",\n'
         '  "role_category": "<short category>",\n'
         '  "personality": "<1-2 sentence witty persona>",\n'
-        '  "strengths": ["...", "..."],\n'
-        '  "weaknesses": ["...", "..."],\n'
+        '  "official_docs": ["https://..."],\n'
         '  "debate_style": "<short style>"\n'
         "}"
     )

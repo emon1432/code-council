@@ -24,6 +24,7 @@ class AgentConfig(BaseModel):
     role_type: Literal["language", "infra", "architect", "qa"]
     role_category: str = Field(min_length=1)
     personality: str = Field(min_length=1)
+    official_docs: list[str] = Field(default_factory=list)
     strengths: list[str] = Field(default_factory=list)
     weaknesses: list[str] = Field(default_factory=list)
     debate_style: str = Field(min_length=1)
