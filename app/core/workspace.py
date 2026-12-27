@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import io
 import re
+import shutil
 import zipfile
 from pathlib import Path, PurePosixPath
 from typing import Any
@@ -151,3 +152,25 @@ class WorkspaceManager:
                     arcname = path.resolve().relative_to(resolved_root).as_posix()
                     zf.write(path, arcname=arcname)
         return buf.getvalue()
+
+    def delete_task(self, task_id: str) -> bool:
+        """Safely delete both logs/<task_id>-*.json and projects/<task_id>-*."""
+        if not re.fullmatch(r"\d+", task_id):
+            raise SecurityError(f"Invalid task_id for deletion: '{task_id}'")
+
+        deleted = False
+        logs_root = self.logs_dir.resolve()
+        for entry in list(self.logs_dir.glob(f"{task_id}-*.json")):
+            resolved = entry.resolve()
+            if resolved.is_relative_to(logs_root) and entry.is_file():
+                entry.unlink()
+                deleted = True
+
+        projects_root = self.projects_dir.resolve()
+        for entry in list(self.projects_dir.glob(f"{task_id}-*")):
+            resolved = entry.resolve()
+            if resolved.is_relative_to(projects_root) and entry.is_dir():
+                shutil.rmtree(resolved)
+                deleted = True
+
+        return deleted

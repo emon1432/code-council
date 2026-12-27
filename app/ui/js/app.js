@@ -17,6 +17,7 @@ function codeCouncilApp() {
     reelMode: false,
     showRightPanel: true,
     showSettingsModal: false,
+    openMenuTaskId: null,
     rightTab: "members",
 
     agents: [],
@@ -56,7 +57,8 @@ function codeCouncilApp() {
       });
       window.addEventListener("keydown", (e) => {
         if (e.key === "Escape") {
-          if (this.showSettingsModal) this.showSettingsModal = false;
+          if (this.openMenuTaskId) this.openMenuTaskId = null;
+          else if (this.showSettingsModal) this.showSettingsModal = false;
           else if (this.reelMode) this.reelMode = false;
         }
       });
@@ -116,6 +118,19 @@ function codeCouncilApp() {
       const res = await fetch("/api/tasks");
       if (res.ok) {
         this.tasks = await res.json();
+      }
+    },
+
+    async deleteTask(taskId) {
+      this.openMenuTaskId = null;
+      const msg = this.t.delete_confirm || "Delete this conversation permanently?";
+      if (!window.confirm(msg)) return;
+      const res = await fetch(`/api/tasks/${taskId}`, { method: "DELETE" });
+      if (res.ok) {
+        this.tasks = this.tasks.filter((item) => item.task_id !== taskId);
+        if (this.currentTaskId === taskId) {
+          this.resetWorkspace();
+        }
       }
     },
 

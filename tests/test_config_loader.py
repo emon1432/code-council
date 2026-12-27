@@ -3,11 +3,21 @@
 from pathlib import Path
 import pytest
 
-from app.core.config_loader import load_llm_env, load_settings, save_settings
+from app.core.config_loader import (
+    DEFAULT_ENV_PATH,
+    DEFAULT_SETTINGS_PATH,
+    load_llm_env,
+    load_settings,
+    save_settings,
+)
 from app.schemas import SessionSettings
 
 
 def test_load_real_settings_yaml() -> None:
+    repo_root = Path(__file__).resolve().parent.parent
+    assert DEFAULT_SETTINGS_PATH.exists()
+    assert DEFAULT_ENV_PATH.parent == repo_root
+
     settings = load_settings()
     assert isinstance(settings, SessionSettings)
     assert settings.decision_mode in ("democratic", "moderated")
@@ -60,3 +70,21 @@ def test_load_llm_env_with_monkeypatch(monkeypatch: pytest.MonkeyPatch, tmp_path
     assert env_cfg.fallback_providers == ["gemini", "openrouter"]
     assert env_cfg.gemini_api_key == "gem-test"
     assert env_cfg.groq_api_key == "groq-test"
+
+
+def test_load_llm_env_from_dotenv_file_and_reload(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    for var in ("DEFAULT_PROVIDER", "GEMINI_API_KEY", "GROQ_API_KEY"):
+        monkeypatch.delenv(var, raising=False)
+
+    env_file = tmp_path / ".env"
+    env_file.write_text("DEFAULT_PROVIDER=groq\nGROQ_API_KEY=first-key\n", encoding="utf-8")
+    cfg1 = load_llm_env(env_path=env_file)
+    assert cfg1.default_provider == "groq"
+    assert cfg1.groq_api_key == "first-key"
+
+    env_file.write_text("DEFAULT_PROVIDER=gemini\nGEMINI_API_KEY=updated-key\n", encoding="utf-8")
+    cfg2 = load_llm_env(env_path=env_file)
+    assert cfg2.default_provider == "gemini"
+    assert cfg2.gemini_api_key == "updated-key"

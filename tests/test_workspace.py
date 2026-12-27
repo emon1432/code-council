@@ -88,3 +88,11 @@ def test_write_read_json_log_and_zip_export(tmp_path: Path) -> None:
         names = sorted(zf.namelist())
         assert names == ["index.html", "src/app.js"]
         assert zf.read("index.html").decode("utf-8") == "<h1>Hi</h1>"
+
+    assert wm.delete_task(task_id) is True
+    assert wm.delete_task(task_id) is False
+    assert wm.list_task_logs() == []
+    assert not task_dir.exists()
+
+    with pytest.raises(SecurityError):
+        wm.delete_task("../01")

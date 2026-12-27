@@ -13,7 +13,7 @@ from pydantic import ValidationError
 
 from app.schemas import SessionSettings
 
-BASE_DIR = Path(__file__).resolve().parent.parent
+BASE_DIR = Path(__file__).resolve().parent.parent.parent
 DEFAULT_SETTINGS_PATH = BASE_DIR / "config" / "settings.yaml"
 DEFAULT_ENV_PATH = BASE_DIR / ".env"
 
@@ -23,7 +23,7 @@ class LLMEnvConfig:
     """Environment configuration for Shared Brain and Multi-Brain LLM routing."""
 
     default_provider: str = "gemini"
-    default_model: str = "gemini-2.5-flash"
+    default_model: str = "gemini-3.5-flash-lite"
     fallback_providers: list[str] = field(default_factory=lambda: ["groq", "openrouter"])
     gemini_api_key: str = ""
     groq_api_key: str = ""
@@ -67,14 +67,14 @@ def save_settings(settings: SessionSettings, path: Path = DEFAULT_SETTINGS_PATH)
 def load_llm_env(env_path: Optional[Path] = DEFAULT_ENV_PATH) -> LLMEnvConfig:
     """Load LLM provider keys and defaults from .env and process environment."""
     if env_path is not None and env_path.exists():
-        load_dotenv(dotenv_path=env_path, override=False)
+        load_dotenv(dotenv_path=env_path, override=True)
 
     raw_fallbacks = os.getenv("FALLBACK_PROVIDERS", "groq,openrouter")
     fallbacks = [item.strip().lower() for item in raw_fallbacks.split(",") if item.strip()]
 
     return LLMEnvConfig(
         default_provider=os.getenv("DEFAULT_PROVIDER", "gemini").strip().lower() or "gemini",
-        default_model=os.getenv("DEFAULT_MODEL", "gemini-2.5-flash").strip() or "gemini-2.5-flash",
+        default_model=os.getenv("DEFAULT_MODEL", "gemini-3.5-flash-lite").strip() or "gemini-3.5-flash-lite",
         fallback_providers=fallbacks,
         gemini_api_key=os.getenv("GEMINI_API_KEY", "").strip(),
         groq_api_key=os.getenv("GROQ_API_KEY", "").strip(),

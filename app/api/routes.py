@@ -19,7 +19,7 @@ from app.core.agent_loader import load_agents
 from app.core.config_loader import load_llm_env, load_settings, save_settings
 from app.core.llm_router import LLMRouter
 from app.core.orchestrator import CodeCouncilOrchestrator
-from app.core.workspace import WorkspaceManager
+from app.core.workspace import SecurityError, WorkspaceManager
 from app.schemas import (
     BenchedAgent,
     QAReport,
@@ -553,5 +553,15 @@ def create_api_router(
     @router.get("/demo-log", response_model=TaskLog)
     async def get_demo_log(lang: str = Query(default="bn")) -> TaskLog:
         return build_demo_task_log(lang=lang)
+
+    @router.delete("/tasks/{task_id}")
+    async def delete_task(task_id: str) -> dict[str, str]:
+        try:
+            deleted = workspace.delete_task(task_id)
+        except SecurityError as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
+        if not deleted:
+            raise HTTPException(status_code=404, detail=f"Task '{task_id}' not found")
+        return {"status": "deleted", "task_id": task_id}
 
     return router

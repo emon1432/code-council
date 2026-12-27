@@ -17,7 +17,7 @@ logger = logging.getLogger(__name__)
 ProviderCallable = Callable[[str, str, str, bool], Awaitable[str]]
 
 DEFAULT_PROVIDER_MODELS: dict[str, str] = {
-    "gemini": "gemini-2.5-flash",
+    "gemini": "gemini-3.5-flash-lite",
     "groq": "llama-3.3-70b-versatile",
     "openrouter": "qwen/qwen-2.5-coder-32b-instruct:free",
     "ollama": "llama3.2",
@@ -63,6 +63,25 @@ def _is_rate_limit_exception(exc: Exception) -> bool:
     return "429" in text or "rate limit" in text or "resource_exhausted" in text or "quota" in text
 
 
+def _is_transient_exception(exc: Exception) -> bool:
+    """Detect transient upstream server/overload errors eligible for backoff retry."""
+    text = str(exc).lower()
+    return any(
+        token in text
+        for token in (
+            "503",
+            "unavailable",
+            "high demand",
+            "overloaded",
+            "500",
+            "502",
+            "504",
+            "timeout",
+            "temporarily",
+        )
+    )
+
+
 class LLMRouter:
     """Routes agent calls to Shared Brain or Per-Agent Multi-Brain with 429 fallback."""
 
@@ -71,9 +90,13 @@ class LLMRouter:
         env_config: LLMEnvConfig,
         turn_delay_seconds: float = 4.0,
         provider_overrides: Optional[dict[str, ProviderCallable]] = None,
+        max_retries: int = 3,
+        retry_base_delay: float = 2.0,
     ) -> None:
         self.env_config = env_config
         self.turn_delay_seconds = max(0.0, turn_delay_seconds)
+        self.max_retries = max(1, max_retries)
+        self.retry_base_delay = max(0.0, retry_base_delay)
         self._queue_lock = asyncio.Lock()
         self._last_call_ts: float = 0.0
         self._providers: dict[str, ProviderCallable] = {
@@ -141,26 +164,48 @@ class LLMRouter:
         async with self._queue_lock:
             await self._respect_turn_delay()
 
-            for provider, model in candidates:
+            for idx, (provider, model) in enumerate(candidates):
                 handler = self._providers.get(provider)
                 if handler is None:
                     errors.append(f"{provider}: unsupported provider")
                     continue
-                try:
-                    return await handler(model, system_prompt, user_prompt, response_json)
-                except RateLimitError as exc:
-                    msg = f"{provider} ({model}) rate-limited: {exc}"
-                    logger.warning("LLMRouter fallback triggered — %s", msg)
-                    errors.append(msg)
-                except Exception as exc:
-                    if _is_rate_limit_exception(exc):
-                        msg = f"{provider} ({model}) rate-limited: {exc}"
-                        logger.warning("LLMRouter fallback triggered — %s", msg)
-                        errors.append(msg)
-                    else:
-                        msg = f"{provider} ({model}) failed: {exc}"
-                        logger.error("LLMRouter provider error — %s", msg)
-                        errors.append(msg)
+
+                has_more_candidates = idx < len(candidates) - 1
+                for attempt in range(self.max_retries):
+                    try:
+                        return await handler(model, system_prompt, user_prompt, response_json)
+                    except Exception as exc:
+                        is_rate_limit = isinstance(exc, RateLimitError) or _is_rate_limit_exception(exc)
+                        is_transient = _is_transient_exception(exc)
+
+                        # Retry transient 503/5xx errors, or 429 when no fallback provider exists
+                        should_retry = (is_transient or (is_rate_limit and not has_more_candidates)) and (
+                            attempt < self.max_retries - 1
+                        )
+                        if should_retry:
+                            delay = self.retry_base_delay * (2**attempt)
+                            logger.warning(
+                                "LLMRouter transient error on %s (%s), retry %d/%d in %.1fs: %s",
+                                provider,
+                                model,
+                                attempt + 1,
+                                self.max_retries,
+                                delay,
+                                exc,
+                            )
+                            if delay > 0:
+                                await asyncio.sleep(delay)
+                            continue
+
+                        if is_rate_limit:
+                            msg = f"{provider} ({model}) rate-limited: {exc}"
+                            logger.warning("LLMRouter fallback triggered — %s", msg)
+                            errors.append(msg)
+                        else:
+                            msg = f"{provider} ({model}) failed: {exc}"
+                            logger.error("LLMRouter provider error — %s", msg)
+                            errors.append(msg)
+                        break
 
         raise LLMRouterError(
             f"All LLM providers failed for agent '{agent.id}': {'; '.join(errors)}"

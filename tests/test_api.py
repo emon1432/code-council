@@ -145,3 +145,9 @@ def test_live_sse_task_flow_files_and_zip(tmp_path: Path) -> None:
     assert zip_res.status_code == 200
     with zipfile.ZipFile(io.BytesIO(zip_res.content), "r") as zf:
         assert "index.html" in zf.namelist()
+
+    del_res = client.delete("/api/tasks/01")
+    assert del_res.status_code == 200
+    assert del_res.json() == {"status": "deleted", "task_id": "01"}
+    assert client.get("/api/tasks").json() == []
+    assert client.delete("/api/tasks/99").status_code == 404

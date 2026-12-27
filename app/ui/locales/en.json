@@ -56,5 +56,7 @@
   "max_rounds": "Max Debate Rounds",
   "turn_delay": "Turn Delay (sec)",
   "theme_label": "Theme",
-  "no_files": "No files generated yet."
+  "no_files": "No files generated yet.",
+  "delete_task": "Delete conversation",
+  "delete_confirm": "Delete this conversation and its generated project files permanently?"
 }

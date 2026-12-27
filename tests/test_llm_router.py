@@ -132,3 +132,28 @@ async def test_extract_json_and_generate_json() -> None:
     )
     parsed = await router.generate_json(_make_agent(), "sys", "usr")
     assert parsed["agent_id"] == "lang_python"
+
+
+@pytest.mark.asyncio
+async def test_transient_503_retries_and_succeeds() -> None:
+    attempts = 0
+
+    async def flaky_gemini(model: str, sys_p: str, usr_p: str, as_json: bool) -> str:
+        nonlocal attempts
+        attempts += 1
+        if attempts < 3:
+            raise RuntimeError("503 UNAVAILABLE: high demand")
+        return "Recovered on 3rd try!"
+
+    env = LLMEnvConfig(default_provider="gemini", default_model="gemini-3.5-flash-lite")
+    router = LLMRouter(
+        env_config=env,
+        turn_delay_seconds=0.0,
+        provider_overrides={"gemini": flaky_gemini},
+        max_retries=3,
+        retry_base_delay=0.01,
+    )
+
+    result = await router.generate(_make_agent(), "sys", "usr")
+    assert result == "Recovered on 3rd try!"
+    assert attempts == 3
