@@ -23,11 +23,19 @@ def _setup_test_app(tmp_path: Path) -> TestClient:
 
     settings_path = tmp_path / "settings.yaml"
     settings_path.write_text(
-        'decision_mode: "democratic"\nhuman_participation: "autonomous"\nchat_language: "bn"\nui_language: "bn"\nturn_delay_seconds: 0\n',
+        'chat_language: "bn"\nui_language: "en"\nturn_delay_seconds: 0\n',
         encoding="utf-8",
     )
 
     async def mock_gemini(model: str, sys_p: str, usr_p: str, as_json: bool) -> str:
+        if "smart group-chat router" in sys_p:
+            return json.dumps(
+                {
+                    "intent": "build_now",
+                    "relevant_agent_ids": ["lang_html_css"],
+                    "opening_speaker_id": "lang_html_css",
+                }
+            )
         if "You are QA & Code Reviewer" in sys_p:
             return json.dumps({"passed": True, "issues": [], "run_guide_md": "# Run\nOpen index.html"})
         if "Write clean, complete, production-ready code" in sys_p:
@@ -37,7 +45,7 @@ def _setup_test_app(tmp_path: Path) -> TestClient:
                     "files": [{"path": "index.html", "content": "<h1>Hello</h1>"}],
                 }
             )
-        if "now vote objectively" in sys_p:
+        if "vote objectively" in sys_p:
             return json.dumps(
                 {
                     "voter_id": "lang_html_css",
@@ -58,7 +66,7 @@ def _setup_test_app(tmp_path: Path) -> TestClient:
             provider_overrides={"gemini": mock_gemini},
         )
 
-    wm = WorkspaceManager(projects_dir=tmp_path / "projects", logs_dir=tmp_path / "logs")
+    wm = WorkspaceManager(conversations_dir=tmp_path / "conversations")
     app = create_app(
         workspace=wm,
         agents_dir=agents_dir,
@@ -95,10 +103,10 @@ def test_settings_agents_and_demo_log(tmp_path: Path) -> None:
     client = _setup_test_app(tmp_path)
 
     s = client.get("/api/settings").json()
-    assert s["decision_mode"] == "democratic"
-    s["decision_mode"] = "moderated"
+    assert s["ui_language"] == "en"
+    s["chat_language"] = "en"
     updated = client.put("/api/settings", json=s).json()
-    assert updated["decision_mode"] == "moderated"
+    assert updated["chat_language"] == "en"
 
     agents = client.get("/api/agents").json()
     assert len(agents) == 13
@@ -151,3 +159,25 @@ def test_live_sse_task_flow_files_and_zip(tmp_path: Path) -> None:
     assert del_res.json() == {"status": "deleted", "task_id": "01"}
     assert client.get("/api/tasks").json() == []
     assert client.delete("/api/tasks/99").status_code == 404
+
+
+def test_continue_existing_conversation_via_api(tmp_path: Path) -> None:
+    client = _setup_test_app(tmp_path)
+
+    res1 = client.post("/api/tasks", json={"prompt": "Build a hello page"})
+    sid1 = res1.json()["session_id"]
+    with client.stream("GET", f"/api/tasks/stream/{sid1}") as s1:
+        "".join(s1.iter_text())
+
+    res2 = client.post(
+        "/api/tasks",
+        json={"prompt": "Add a subtitle to index.html", "task_id": "01"},
+    )
+    sid2 = res2.json()["session_id"]
+    with client.stream("GET", f"/api/tasks/stream/{sid2}") as s2:
+        body2 = "".join(s2.iter_text())
+
+    assert '"continuing": true' in body2
+    tasks = client.get("/api/tasks").json()
+    assert len(tasks) == 1
+    assert tasks[0]["task_id"] == "01"

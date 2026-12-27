@@ -36,10 +36,7 @@ logger = logging.getLogger(__name__)
 class CreateTaskRequest(BaseModel):
     prompt: str = Field(min_length=1)
     settings: Optional[SessionSettings] = None
-
-
-class HumanMessageRequest(BaseModel):
-    content: str = Field(default="")
+    task_id: Optional[str] = None
 
 
 class ToggleAgentRequest(BaseModel):
@@ -54,8 +51,8 @@ class SessionRuntime:
     events: list[TaskEvent] = field(default_factory=list)
     queues: list[asyncio.Queue[Optional[TaskEvent]]] = field(default_factory=list)
     done: bool = False
-    human_input_queue: asyncio.Queue[str] = field(default_factory=asyncio.Queue)
     task_id: Optional[str] = None
+    existing_task_id: Optional[str] = None
 
 
 class TaskManager:
@@ -81,11 +78,19 @@ class TaskManager:
         return LLMRouter(env_config=env_cfg, turn_delay_seconds=settings.turn_delay_seconds)
 
     def start_session(
-        self, prompt: str, settings_override: Optional[SessionSettings] = None
+        self,
+        prompt: str,
+        settings_override: Optional[SessionSettings] = None,
+        existing_task_id: Optional[str] = None,
     ) -> SessionRuntime:
         settings = settings_override or load_settings(self.settings_path)
         session_id = uuid.uuid4().hex[:12]
-        runtime = SessionRuntime(session_id=session_id, prompt=prompt, settings=settings)
+        runtime = SessionRuntime(
+            session_id=session_id,
+            prompt=prompt,
+            settings=settings,
+            existing_task_id=existing_task_id,
+        )
         self.sessions[session_id] = runtime
         asyncio.create_task(self._run_background(runtime))
         return runtime
@@ -101,18 +106,10 @@ class TaskManager:
             agents_dir=self.agents_dir,
         )
 
-        async def _human_provider(_round_num: int) -> Optional[str]:
-            return await runtime.human_input_queue.get()
-
-        human_cb = (
-            _human_provider
-            if runtime.settings.human_participation == "interactive"
-            else None
-        )
-
         try:
             async for event in orchestrator.run_task(
-                runtime.prompt, human_input_provider=human_cb
+                runtime.prompt,
+                existing_task_id=runtime.existing_task_id,
             ):
                 if event.type == "task_started":
                     runtime.task_id = str(event.payload.get("task_id", ""))
@@ -134,12 +131,6 @@ class TaskManager:
             runtime.done = True
             for q in list(runtime.queues):
                 await q.put(None)
-
-    async def submit_human_message(self, session_id: str, content: str) -> None:
-        runtime = self.sessions.get(session_id)
-        if runtime is None:
-            raise KeyError(f"Session '{session_id}' not found")
-        await runtime.human_input_queue.put(content)
 
 
 def build_demo_task_log(lang: str = "bn") -> TaskLog:
@@ -396,7 +387,7 @@ def build_demo_task_log(lang: str = "bn") -> TaskLog:
     )
 
     plan = TeamPlan(
-        decision_mode="democratic",
+        decision_mode="consensus",
         task_summary=summary,
         selected_agents=[
             SelectedAgentPlan(agent_id=aid, assigned_role=role, files=files)
@@ -418,8 +409,6 @@ def build_demo_task_log(lang: str = "bn") -> TaskLog:
         slug="snake-game-demo",
         prompt=prompt,
         settings=SessionSettings(
-            decision_mode="democratic",
-            human_participation="autonomous",
             chat_language="bn" if is_bn else "en",
             ui_language="bn" if is_bn else "en",
         ),
@@ -479,7 +468,9 @@ def create_api_router(
 
     @router.post("/tasks")
     async def create_task(body: CreateTaskRequest) -> dict[str, str]:
-        runtime = manager.start_session(body.prompt, body.settings)
+        runtime = manager.start_session(
+            body.prompt, body.settings, existing_task_id=body.task_id
+        )
         return {"session_id": runtime.session_id}
 
     @router.get("/tasks/stream/{session_id}")
@@ -510,16 +501,6 @@ def create_api_router(
                     runtime.queues.remove(queue)
 
         return StreamingResponse(event_generator(), media_type="text/event-stream")
-
-    @router.post("/tasks/{session_id}/human-message")
-    async def post_human_message(
-        session_id: str, body: HumanMessageRequest
-    ) -> dict[str, str]:
-        try:
-            await manager.submit_human_message(session_id, body.content)
-        except KeyError as exc:
-            raise HTTPException(status_code=404, detail=str(exc)) from exc
-        return {"status": "delivered"}
 
     @router.get("/tasks/{task_id}/log", response_model=TaskLog)
     async def get_task_log(task_id: str) -> TaskLog:

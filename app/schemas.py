@@ -35,10 +35,8 @@ class AgentConfig(BaseModel):
 class SessionSettings(BaseModel):
     """Configurable group chat session settings."""
 
-    decision_mode: Literal["democratic", "moderated"] = "democratic"
-    human_participation: Literal["autonomous", "interactive"] = "autonomous"
     chat_language: str = Field(default="bn", min_length=1)
-    ui_language: str = Field(default="bn", min_length=1)
+    ui_language: str = Field(default="en", min_length=1)
     allow_dynamic_summon: bool = True
     auto_save_guests: bool = False
     sound_effects: bool = True
@@ -47,11 +45,20 @@ class SessionSettings(BaseModel):
     turn_delay_seconds: float = Field(default=4.0, ge=0.0, le=30.0)
 
 
+class IntentClassification(BaseModel):
+    """Smart intent & relevance classification for incoming user prompt."""
+
+    intent: Literal["greeting", "plan_and_discuss", "build_now"] = "plan_and_discuss"
+    relevant_agent_ids: list[str] = Field(default_factory=list)
+    opening_speaker_id: Optional[str] = None
+
+
 class DebateTurnOutput(BaseModel):
     """Structured debate turn returned by an agent LLM call."""
 
     content: str = Field(min_length=1)
     reply_to_message_id: Optional[str] = None
+    next_speaker_id: Optional[str] = None
     summon_tech: Optional[str] = None
 
 
@@ -105,9 +112,9 @@ class BenchedAgent(BaseModel):
 
 
 class TeamPlan(BaseModel):
-    """Unified team and file plan produced by democratic consensus or architect."""
+    """Unified team and file plan produced by group consensus."""
 
-    decision_mode: Literal["democratic", "moderated"]
+    decision_mode: str = "consensus"
     task_summary: str
     selected_agents: list[SelectedAgentPlan] = Field(default_factory=list)
     benched_agents: list[BenchedAgent] = Field(default_factory=list)

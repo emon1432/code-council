@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="bn" data-theme="dark">
+<html lang="en" data-theme="dark">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -9,7 +9,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/devicons/devicon@latest/devicon.min.css" />
   <script src="https://cdn.tailwindcss.com"></script>
-  <script src="/static/js/app.js?v=1.4"></script>
+  <script src="/static/js/app.js?v=1.7"></script>
   <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.14.3/dist/cdn.min.js"></script>
   <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.10.0/styles/atom-one-dark.min.css" />
@@ -65,7 +65,7 @@
             <div class="min-w-0 flex-1">
               <div class="text-sm font-semibold truncate" x-text="item.prompt"></div>
               <div class="text-[11px] flex items-center justify-between mt-0.5" style="color: var(--text-muted);">
-                <span class="truncate" x-text="`${item.decision_mode} · ${item.chat_language}`"></span>
+                <span class="truncate" x-text="item.chat_language"></span>
                 <span class="text-[10px]" x-text="item.status === 'completed' ? '✅' : '⏳'"></span>
               </div>
             </div>
@@ -108,7 +108,7 @@
             <span x-text="t.settings || 'Settings'"></span>
           </span>
           <span class="text-[11px] px-2 py-0.5 rounded-full bg-indigo-500/15 text-indigo-400"
-                x-text="`${settings.chat_language.toUpperCase()} · ${settings.decision_mode === 'democratic' ? 'Vote' : 'Arch'}`"></span>
+                x-text="settings.chat_language.toUpperCase()"></span>
         </button>
       </div>
     </aside>
@@ -273,19 +273,7 @@
         </template>
       </div>
 
-      <!-- Interactive Human-in-the-Loop Input Bar -->
-      <template x-if="humanWaitRound !== null">
-        <div class="px-4 py-2.5 border-t bg-emerald-950/30 flex items-center gap-2" style="border-color: var(--border-subtle);">
-          <input type="text" x-model="humanInputText" @keydown.enter="sendHumanMessage(false)"
-                 :placeholder="t.human_prompt_placeholder"
-                 class="flex-1 rounded-xl px-3.5 py-2 text-sm border bg-transparent focus:outline-none focus:border-emerald-500"
-                 style="border-color: var(--border-subtle);" />
-          <button @click="sendHumanMessage(false)" class="px-3.5 py-2 rounded-xl bg-emerald-600 text-white text-xs font-semibold" x-text="t.send"></button>
-          <button @click="sendHumanMessage(true)" class="px-3 py-2 rounded-xl border text-xs" style="border-color: var(--border-subtle);" x-text="t.skip"></button>
-        </div>
-      </template>
-
-      <!-- Task Prompt Input Bar -->
+      <!-- Chat Input Bar -->
       <footer class="p-3 border-t" style="background: var(--bg-sidebar); border-color: var(--border-subtle);">
         <div class="flex items-center gap-2">
           <input type="text" x-model="taskInput" @keydown.enter="startTask()" :disabled="isRunning"
@@ -383,23 +371,6 @@
       </div>
 
       <div class="space-y-3 text-xs">
-        <div class="grid grid-cols-2 gap-3">
-          <div>
-            <label class="block mb-1 font-medium" style="color: var(--text-secondary);" x-text="t.decision_mode"></label>
-            <select x-model="settings.decision_mode" @change="saveSettings()" class="w-full rounded-lg px-2.5 py-2 border bg-transparent" style="border-color: var(--border-subtle);">
-              <option value="democratic" class="bg-slate-900" x-text="t.democratic"></option>
-              <option value="moderated" class="bg-slate-900" x-text="t.moderated"></option>
-            </select>
-          </div>
-          <div>
-            <label class="block mb-1 font-medium" style="color: var(--text-secondary);" x-text="t.human_participation"></label>
-            <select x-model="settings.human_participation" @change="saveSettings()" class="w-full rounded-lg px-2.5 py-2 border bg-transparent" style="border-color: var(--border-subtle);">
-              <option value="autonomous" class="bg-slate-900" x-text="t.autonomous"></option>
-              <option value="interactive" class="bg-slate-900" x-text="t.interactive"></option>
-            </select>
-          </div>
-        </div>
-
         <div class="grid grid-cols-2 gap-3">
           <div>
             <label class="block mb-1 font-medium" style="color: var(--text-secondary);" x-text="t.chat_language"></label>

@@ -21,14 +21,9 @@ from app.schemas import (
 
 def test_session_settings_defaults_and_validation() -> None:
     settings = SessionSettings()
-    assert settings.decision_mode == "democratic"
-    assert settings.human_participation == "autonomous"
     assert settings.chat_language == "bn"
-    assert settings.ui_language == "bn"
+    assert settings.ui_language == "en"
     assert settings.max_debate_rounds == 2
-
-    with pytest.raises(ValidationError):
-        SessionSettings(decision_mode="invalid")  # type: ignore[arg-type]
 
     with pytest.raises(ValidationError):
         SessionSettings(max_debate_rounds=10)

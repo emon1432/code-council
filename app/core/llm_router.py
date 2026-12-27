@@ -40,13 +40,13 @@ def extract_json(raw_text: str) -> dict[str, Any]:
         cleaned = fence_match.group(1).strip()
 
     try:
-        parsed = json.loads(cleaned)
+        parsed = json.loads(cleaned, strict=False)
     except json.JSONDecodeError:
         start = cleaned.find("{")
         end = cleaned.rfind("}")
         if start != -1 and end != -1 and end > start:
             try:
-                parsed = json.loads(cleaned[start : end + 1])
+                parsed = json.loads(cleaned[start : end + 1], strict=False)
             except json.JSONDecodeError as exc:
                 raise ValueError(f"Failed to parse JSON from LLM output: {exc}") from exc
         else:
@@ -55,6 +55,50 @@ def extract_json(raw_text: str) -> dict[str, Any]:
     if not isinstance(parsed, dict):
         raise ValueError(f"Expected JSON object, got {type(parsed).__name__}")
     return parsed
+
+
+def _strip_code_fence(text: str) -> str:
+    stripped = text.strip()
+    fence = re.match(r"^```[a-zA-Z0-9_+-]*\s*\n([\s\S]*?)\n```$", stripped)
+    if fence:
+        return fence.group(1)
+    return stripped
+
+
+def parse_delimited_files(raw_text: str) -> list[dict[str, str]]:
+    """Parse <<<FILE: path>>>...<<<END_FILE>>> blocks, falling back to JSON if needed."""
+    pattern = re.compile(
+        r"<<<FILE:\s*(.+?)\s*>>>\s*\r?\n([\s\S]*?)(?:\r?\n)?<<<END_FILE>>>",
+        re.IGNORECASE,
+    )
+    matches = pattern.findall(raw_text)
+
+    if not matches and "<<<FILE:" in raw_text:
+        # Handle a truncated trailing block that omitted <<<END_FILE>>>
+        open_match = re.search(
+            r"<<<FILE:\s*(.+?)\s*>>>\s*\r?\n([\s\S]+)$", raw_text, re.IGNORECASE
+        )
+        if open_match:
+            matches = [(open_match.group(1), open_match.group(2))]
+
+    if matches:
+        files: list[dict[str, str]] = []
+        for path_str, body in matches:
+            clean_path = path_str.strip().strip("`\"'")
+            if clean_path:
+                files.append({"path": clean_path, "content": _strip_code_fence(body)})
+        if files:
+            return files
+
+    parsed = extract_json(raw_text)
+    raw_files = parsed.get("files")
+    if isinstance(raw_files, list) and raw_files:
+        return [
+            {"path": str(f["path"]), "content": str(f["content"])}
+            for f in raw_files
+            if isinstance(f, dict) and "path" in f and "content" in f
+        ]
+    raise ValueError("No generated files found in LLM output")
 
 
 def _is_rate_limit_exception(exc: Exception) -> bool:
@@ -216,15 +260,37 @@ class LLMRouter:
         agent: AgentConfig,
         system_prompt: str,
         user_prompt: str,
+        json_retries: int = 2,
     ) -> dict[str, Any]:
-        """Generate and parse a strict JSON object response for an agent."""
-        raw = await self.generate(
-            agent=agent,
-            system_prompt=system_prompt,
-            user_prompt=user_prompt,
-            response_json=True,
-        )
-        return extract_json(raw)
+        """Generate and parse a strict JSON object response, retrying on malformed JSON."""
+        prompt = user_prompt
+        last_err: Optional[ValueError] = None
+        for attempt in range(max(1, json_retries)):
+            raw = await self.generate(
+                agent=agent,
+                system_prompt=system_prompt,
+                user_prompt=prompt,
+                response_json=True,
+            )
+            try:
+                return extract_json(raw)
+            except ValueError as exc:
+                last_err = exc
+                logger.warning(
+                    "Invalid JSON from agent '%s' (attempt %d/%d): %s | raw_preview=%s",
+                    agent.id,
+                    attempt + 1,
+                    json_retries,
+                    exc,
+                    repr(raw[:160]),
+                )
+                prompt = (
+                    user_prompt
+                    + "\n\nIMPORTANT: Your previous output was invalid JSON. "
+                    "Return ONLY a strictly valid JSON object with all quotes and newlines properly escaped."
+                )
+        assert last_err is not None
+        raise last_err
 
     async def _call_gemini(
         self, model: str, system_prompt: str, user_prompt: str, response_json: bool

@@ -20,8 +20,6 @@ def test_load_real_settings_yaml() -> None:
 
     settings = load_settings()
     assert isinstance(settings, SessionSettings)
-    assert settings.decision_mode in ("democratic", "moderated")
-    assert settings.human_participation in ("autonomous", "interactive")
     assert settings.chat_language in ("bn", "en")
     assert settings.ui_language in ("bn", "en")
     assert settings.max_debate_rounds >= 1
@@ -30,8 +28,6 @@ def test_load_real_settings_yaml() -> None:
 def test_save_and_reload_settings(tmp_path: Path) -> None:
     target = tmp_path / "settings.yaml"
     custom = SessionSettings(
-        decision_mode="moderated",
-        human_participation="interactive",
         chat_language="en",
         ui_language="en",
         sound_effects=False,

@@ -9,5 +9,5 @@
 ## 2. Code & Repository Hygiene
 - Keep functions focused, typed, and documented with concise docstrings.
 - Never leave behind debug statements (`print` debug traces, `pdb`, `console.log`).
-- Keep `.gitignore` clean: `.env`, `projects/`, `logs/`, `docs/`, `.venv/`, and `__pycache__/` must never be committed.
+- Keep `.gitignore` clean: `.env`, `conversations/`, `projects/`, `logs/`, `docs/`, `.venv/`, and `__pycache__/` must never be committed.
 - Never include machine-specific absolute paths or external local project references in committed files.

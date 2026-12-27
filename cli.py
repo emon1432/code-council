@@ -5,7 +5,6 @@ from __future__ import annotations
 import argparse
 import asyncio
 import sys
-from typing import Optional
 
 from app.core.agent_loader import DEFAULT_AGENTS_DIR, load_agents
 from app.core.config_loader import load_llm_env, load_settings
@@ -14,17 +13,8 @@ from app.core.orchestrator import CodeCouncilOrchestrator
 from app.core.workspace import WorkspaceManager
 
 
-async def _terminal_human_input(round_num: int) -> Optional[str]:
-    prompt_text = f"\n[Interactive - Round {round_num}] Jump into the chat (or press Enter to skip): "
-    return await asyncio.to_thread(input, prompt_text)
-
-
 async def _run_cli(args: argparse.Namespace) -> int:
     settings = load_settings()
-    if args.mode:
-        settings.decision_mode = args.mode
-    if args.interactive:
-        settings.human_participation = "interactive"
     if args.lang:
         settings.chat_language = args.lang
     if args.delay is not None:
@@ -42,9 +32,7 @@ async def _run_cli(args: argparse.Namespace) -> int:
         agents_dir=DEFAULT_AGENTS_DIR,
     )
 
-    human_cb = _terminal_human_input if settings.human_participation == "interactive" else None
-
-    async for event in orchestrator.run_task(args.prompt, human_input_provider=human_cb):
+    async for event in orchestrator.run_task(args.prompt):
         etype = event.type
         data = event.payload
         if etype == "task_started":
@@ -58,10 +46,13 @@ async def _run_cli(args: argparse.Namespace) -> int:
             print(f"[{data['badge']}] {data['sender_name']}: {data['content']}")
         elif etype == "guest_joined":
             guest = data["agent"]
-            print(f"\n  🚪 {guest['name']} ({guest['badge']}) joined the group! (summoned by {data['summoned_by']})")
+            print(
+                f"\n  🚪 {guest['name']} ({guest['badge']}) joined the group! "
+                f"(summoned by {data['summoned_by']})"
+            )
         elif etype == "team_plan":
             selected = [f"{s['agent_id']} -> {s['files']}" for s in data["selected_agents"]]
-            print(f"\n=== FINAL SQUAD ({data['decision_mode']}) ===")
+            print("\n=== FINAL SQUAD ===")
             for item in selected:
                 print(f"  * {item}")
         elif etype == "file_written":
@@ -76,10 +67,8 @@ async def _run_cli(args: argparse.Namespace) -> int:
 
 def main() -> int:
     parser = argparse.ArgumentParser(description="Run a CodeCouncil group chat task from CLI.")
-    parser.add_argument("prompt", help="Software/game/app task prompt")
-    parser.add_argument("--mode", choices=["democratic", "moderated"], help="Decision mode")
+    parser.add_argument("prompt", help="Software/game/app task prompt or message")
     parser.add_argument("--lang", help="Chat language (e.g. bn, en)")
-    parser.add_argument("--interactive", action="store_true", help="Enable human-in-the-loop")
     parser.add_argument("--delay", type=float, help="Turn delay seconds between LLM calls")
     args = parser.parse_args()
     return asyncio.run(_run_cli(args))

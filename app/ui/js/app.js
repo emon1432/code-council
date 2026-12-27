@@ -1,10 +1,8 @@
 function codeCouncilApp() {
   return {
     settings: {
-      decision_mode: "democratic",
-      human_participation: "autonomous",
       chat_language: "bn",
-      ui_language: "bn",
+      ui_language: "en",
       allow_dynamic_summon: true,
       auto_save_guests: false,
       sound_effects: true,
@@ -32,8 +30,6 @@ function codeCouncilApp() {
     // Chat stream items: { uid, kind: 'banner'|'guest'|'message'|'squad', ... }
     chatItems: [],
     typingAgent: null,
-    humanWaitRound: null,
-    humanInputText: "",
 
     // Results
     teamPlan: null,
@@ -144,7 +140,6 @@ function codeCouncilApp() {
       this.currentPrompt = "";
       this.chatItems = [];
       this.typingAgent = null;
-      this.humanWaitRound = null;
       this.teamPlan = null;
       this.qaReport = null;
       this.generatedFiles = {};
@@ -296,7 +291,9 @@ function codeCouncilApp() {
       const p = ev.payload || {};
       if (ev.type === "task_started") {
         this.currentTaskId = p.task_id;
-        this.currentPrompt = p.prompt;
+        if (!p.continuing) {
+          this.currentPrompt = p.prompt;
+        }
       } else if (ev.type === "phase_banner") {
         this.typingAgent = null;
         this.chatItems.push({
@@ -329,10 +326,6 @@ function codeCouncilApp() {
           summoned_by: p.summoned_by,
         });
         this.playPopSound();
-        this.scrollToBottom();
-      } else if (ev.type === "human_wait") {
-        this.typingAgent = null;
-        this.humanWaitRound = p.round;
         this.scrollToBottom();
       } else if (ev.type === "team_plan") {
         this.teamPlan = p;
@@ -370,14 +363,29 @@ function codeCouncilApp() {
       const prompt = this.taskInput.trim();
       if (!prompt || this.isRunning) return;
 
-      this.resetWorkspace();
-      this.currentPrompt = prompt;
+      const continuingTaskId =
+        this.currentTaskId && this.currentTaskId !== "demo" ? this.currentTaskId : null;
+
+      this.stopReplay();
+      if (this.eventSource) {
+        this.eventSource.close();
+        this.eventSource = null;
+      }
+
+      if (!continuingTaskId) {
+        this.resetWorkspace();
+        this.currentPrompt = prompt;
+      }
       this.isRunning = true;
 
       const res = await fetch("/api/tasks", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ prompt, settings: this.settings }),
+        body: JSON.stringify({
+          prompt,
+          settings: this.settings,
+          task_id: continuingTaskId,
+        }),
       });
       if (!res.ok) {
         this.isRunning = false;
@@ -392,12 +400,12 @@ function codeCouncilApp() {
 
       const eventTypes = [
         "task_started",
+        "intent_classified",
         "roster_ready",
         "phase_banner",
         "typing_start",
         "message",
         "guest_joined",
-        "human_wait",
         "vote",
         "team_plan",
         "file_written",
@@ -415,18 +423,6 @@ function codeCouncilApp() {
           }
         });
       }
-    },
-
-    async sendHumanMessage(skip = false) {
-      if (!this.sessionId || this.humanWaitRound === null) return;
-      const content = skip ? "" : this.humanInputText.trim();
-      await fetch(`/api/tasks/${this.sessionId}/human-message`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ content }),
-      });
-      this.humanInputText = "";
-      this.humanWaitRound = null;
     },
 
     async fetchTaskLogEvents(taskId) {

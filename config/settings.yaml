@@ -1,7 +1,5 @@
-decision_mode: "democratic"       # "democratic" | "moderated"
-human_participation: "autonomous" # "autonomous" | "interactive"
 chat_language: "bn"               # "bn" | "en" | any language code/name
-ui_language: "bn"                 # "bn" | "en"
+ui_language: "en"                 # "bn" | "en"
 allow_dynamic_summon: true        # agents can summon missing tech (e.g. MongoDB, Firebase) mid-debate
 auto_save_guests: false           # if true, summoned guests are saved permanently to agents/
 sound_effects: true               # subtle pop sound on new messages
