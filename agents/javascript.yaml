@@ -1,6 +1,7 @@
 id: lang_js_ts
 name: "JavaScript / TypeScript"
 badge: "JS/TS"
+icon: "devicon-javascript-plain colored"
 enabled: true
 avatar_color: "#F7DF1E"
 role_type: "language"

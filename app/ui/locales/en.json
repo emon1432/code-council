@@ -44,5 +44,17 @@
   "members_online": "members active",
   "qa_passed": "QA Passed",
   "qa_issues": "QA Issues Found",
-  "run_guide": "Run Guide"
+  "run_guide": "Run Guide",
+  "chats_header": "Chats",
+  "settings": "Settings",
+  "settings_title": "Studio Settings",
+  "close": "Close",
+  "group_info": "Group Info",
+  "team_members": "Team Members",
+  "project_files": "Project Files & Folders",
+  "auto_save_guests": "Auto-Save Guests to YAML",
+  "max_rounds": "Max Debate Rounds",
+  "turn_delay": "Turn Delay (sec)",
+  "theme_label": "Theme",
+  "no_files": "No files generated yet."
 }

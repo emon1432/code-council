@@ -74,6 +74,7 @@ def test_ui_locales_and_health(tmp_path: Path) -> None:
     r_home = client.get("/")
     assert r_home.status_code == 200
     assert "CodeCouncil" in r_home.text
+    assert "devicon.min.css" in r_home.text
     assert "/static/js/app.js" in r_home.text
     assert "/static/css/studio.css" in r_home.text
     assert client.get("/static/js/app.js").status_code == 200
@@ -102,6 +103,7 @@ def test_settings_agents_and_demo_log(tmp_path: Path) -> None:
     agents = client.get("/api/agents").json()
     assert len(agents) == 13
     assert all(len(a["official_docs"]) >= 1 for a in agents)
+    assert all("icon" in a for a in agents)
 
     demo_bn = client.get("/api/demo-log?lang=bn").json()
     assert demo_bn["task_id"] == "demo"

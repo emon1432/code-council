@@ -1,6 +1,7 @@
 id: lang_php
 name: "PHP (Laravel)"
 badge: "PHP"
+icon: "devicon-php-plain colored"
 enabled: true
 avatar_color: "#777BB4"
 role_type: "language"

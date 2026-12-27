@@ -1,6 +1,7 @@
 id: lang_java_kotlin
 name: "Java / Kotlin"
 badge: "JVM"
+icon: "devicon-java-plain colored"
 enabled: true
 avatar_color: "#E76F00"
 role_type: "language"

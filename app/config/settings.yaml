@@ -1,0 +1,10 @@
+decision_mode: democratic
+human_participation: autonomous
+chat_language: bn
+ui_language: en
+allow_dynamic_summon: true
+auto_save_guests: false
+sound_effects: true
+max_debate_rounds: 2
+smart_prefilter: true
+turn_delay_seconds: 4.0

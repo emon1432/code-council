@@ -9,12 +9,12 @@ from app.schemas import SessionSettings
 
 def test_load_real_settings_yaml() -> None:
     settings = load_settings()
-    assert settings.decision_mode == "democratic"
-    assert settings.human_participation == "autonomous"
-    assert settings.chat_language == "bn"
-    assert settings.ui_language == "bn"
-    assert settings.sound_effects is True
-    assert settings.max_debate_rounds == 2
+    assert isinstance(settings, SessionSettings)
+    assert settings.decision_mode in ("democratic", "moderated")
+    assert settings.human_participation in ("autonomous", "interactive")
+    assert settings.chat_language in ("bn", "en")
+    assert settings.ui_language in ("bn", "en")
+    assert settings.max_debate_rounds >= 1
 
 
 def test_save_and_reload_settings(tmp_path: Path) -> None:

@@ -351,6 +351,7 @@ def build_demo_task_log(lang: str = "bn") -> TaskLog:
                     "id": "guest_firebase",
                     "name": "Firebase",
                     "badge": "FB",
+                    "icon": "devicon-firebase-plain colored",
                     "enabled": True,
                     "avatar_color": "#FFCA28",
                     "role_type": "infra",

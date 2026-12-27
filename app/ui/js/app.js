@@ -16,7 +16,8 @@ function codeCouncilApp() {
     theme: "dark",
     reelMode: false,
     showRightPanel: true,
-    rightTab: "squad",
+    showSettingsModal: false,
+    rightTab: "members",
 
     agents: [],
     tasks: [],
@@ -54,8 +55,9 @@ function codeCouncilApp() {
         if (window.lucide) window.lucide.createIcons();
       });
       window.addEventListener("keydown", (e) => {
-        if (e.key === "Escape" && this.reelMode) {
-          this.reelMode = false;
+        if (e.key === "Escape") {
+          if (this.showSettingsModal) this.showSettingsModal = false;
+          else if (this.reelMode) this.reelMode = false;
         }
       });
     },
@@ -195,6 +197,74 @@ function codeCouncilApp() {
     agentColorById(agentId) {
       const found = this.agents.find((a) => a.id === agentId);
       return found ? found.avatar_color : "#6366F1";
+    },
+
+    getAgentIcon(agentOrId, nameFallback = "") {
+      if (agentOrId && typeof agentOrId === "object" && agentOrId.icon) {
+        return agentOrId.icon;
+      }
+      const idStr = typeof agentOrId === "string" ? agentOrId : (agentOrId && agentOrId.id) || "";
+      const found = this.agents.find((a) => a.id === idStr);
+      if (found && found.icon) {
+        return found.icon;
+      }
+      const key = `${idStr} ${nameFallback} ${(agentOrId && agentOrId.name) || ""}`.toLowerCase();
+      const map = [
+        ["python", "devicon-python-plain colored"],
+        ["javascript", "devicon-javascript-plain colored"],
+        ["typescript", "devicon-typescript-plain colored"],
+        ["php", "devicon-php-plain colored"],
+        ["laravel", "devicon-laravel-original colored"],
+        ["rust", "devicon-rust-original"],
+        ["cpp", "devicon-cplusplus-plain colored"],
+        ["c++", "devicon-cplusplus-plain colored"],
+        ["golang", "devicon-go-original-wordmark colored"],
+        ["java", "devicon-java-plain colored"],
+        ["kotlin", "devicon-kotlin-plain colored"],
+        ["html", "devicon-html5-plain colored"],
+        ["tailwind", "devicon-tailwindcss-original colored"],
+        ["sql", "devicon-postgresql-plain colored"],
+        ["mysql", "devicon-mysql-plain colored"],
+        ["sqlite", "devicon-sqlite-plain colored"],
+        ["redis", "devicon-redis-plain colored"],
+        ["docker", "devicon-docker-plain colored"],
+        ["firebase", "devicon-firebase-plain colored"],
+        ["mongodb", "devicon-mongodb-plain colored"],
+        ["flutter", "devicon-flutter-plain colored"],
+        ["dart", "devicon-dart-plain colored"],
+        ["react", "devicon-react-original colored"],
+        ["vue", "devicon-vuejs-plain colored"],
+        ["svelte", "devicon-svelte-plain colored"],
+        ["node", "devicon-nodejs-plain colored"],
+        ["next", "devicon-nextjs-plain"],
+        ["graphql", "devicon-graphql-plain colored"],
+        ["kubernetes", "devicon-kubernetes-plain colored"],
+        ["django", "devicon-django-plain"],
+        ["fastapi", "devicon-fastapi-plain colored"],
+        ["three", "devicon-threejs-original"],
+        ["unity", "devicon-unity-plain"],
+        ["swift", "devicon-swift-plain colored"],
+        ["csharp", "devicon-csharp-plain colored"],
+      ];
+      for (const [needle, iconCls] of map) {
+        if (key.includes(needle)) return iconCls;
+      }
+      return "";
+    },
+
+    groupedFileEntries() {
+      const paths = Object.keys(this.generatedFiles).sort();
+      return paths.map((fullPath) => {
+        const parts = fullPath.split("/");
+        const fileName = parts[parts.length - 1];
+        const folder = parts.length > 1 ? parts.slice(0, -1).join("/") : "";
+        return {
+          fullPath,
+          fileName,
+          folder,
+          depth: parts.length - 1,
+        };
+      });
     },
 
     isSelectedAgent(agentId) {

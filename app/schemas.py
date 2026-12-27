@@ -19,6 +19,7 @@ class AgentConfig(BaseModel):
     id: str = Field(min_length=1)
     name: str = Field(min_length=1)
     badge: str = Field(min_length=1, max_length=10)
+    icon: str = ""
     enabled: bool = True
     avatar_color: str = Field(pattern=r"^#[0-9A-Fa-f]{6}$")
     role_type: Literal["language", "infra", "architect", "qa"]

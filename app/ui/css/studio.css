@@ -172,3 +172,39 @@ code, pre {
 .reel-floating-controls:hover {
   opacity: 1;
 }
+
+/* Official tech logo avatar surface */
+.tech-avatar {
+  background: #131c2e;
+  border: 1.5px solid var(--border-subtle);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.25);
+}
+
+[data-theme="light"] .tech-avatar {
+  background: #ffffff;
+}
+
+/* Messenger / WhatsApp conversation thread item */
+.thread-item {
+  transition: background 0.16s ease, border-color 0.16s ease;
+}
+.thread-item:hover {
+  background: rgba(99, 102, 241, 0.08);
+}
+.thread-item-active {
+  background: rgba(99, 102, 241, 0.14);
+  border-color: rgba(99, 102, 241, 0.45) !important;
+}
+
+/* Settings modal backdrop */
+.modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 70;
+  background: rgba(3, 6, 12, 0.72);
+  backdrop-filter: blur(6px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+}

@@ -1,6 +1,7 @@
 id: meta_architect
 name: "Lead System Architect"
 badge: "ARCH"
+icon: ""
 enabled: true
 avatar_color: "#6366F1"
 role_type: "architect"

@@ -1,6 +1,7 @@
 id: lang_rust
 name: "Rust"
 badge: "RS"
+icon: "devicon-rust-original"
 enabled: true
 avatar_color: "#DEA584"
 role_type: "language"

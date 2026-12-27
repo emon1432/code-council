@@ -44,5 +44,17 @@
   "members_online": "মেম্বার অনলাইন",
   "qa_passed": "QA পাস করেছে",
   "qa_issues": "QA ইস্যু পাওয়া গেছে",
-  "run_guide": "চালানোর নিয়ম"
+  "run_guide": "চালানোর নিয়ম",
+  "chats_header": "চ্যাটসমূহ",
+  "settings": "সেটিংস",
+  "settings_title": "সিস্টেম সেটিংস",
+  "close": "বন্ধ করুন",
+  "group_info": "গ্রুপ ইনফো",
+  "team_members": "টিম মেম্বার",
+  "project_files": "প্রজেক্ট ফাইল ও ফোল্ডার",
+  "auto_save_guests": "গেস্ট এজেন্ট YAML সেভ করুন",
+  "max_rounds": "সর্বোচ্চ ডিবেট রাউন্ড",
+  "turn_delay": "API বিরতি (সেকেন্ড)",
+  "theme_label": "থিম",
+  "no_files": "এখনো কোনো ফাইল জেনারেট হয়নি।"
 }

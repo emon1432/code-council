@@ -1,6 +1,7 @@
 id: infra_docker
 name: "Docker & DevOps"
 badge: "DOC"
+icon: "devicon-docker-plain colored"
 enabled: true
 avatar_color: "#2496ED"
 role_type: "infra"

@@ -1,6 +1,7 @@
 id: meta_qa
 name: "QA & Code Reviewer"
 badge: "QA"
+icon: ""
 enabled: true
 avatar_color: "#10B981"
 role_type: "qa"

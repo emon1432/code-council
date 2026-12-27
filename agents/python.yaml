@@ -1,6 +1,7 @@
 id: lang_python
 name: "Python"
 badge: "PY"
+icon: "devicon-python-plain colored"
 enabled: true
 avatar_color: "#3776AB"
 role_type: "language"

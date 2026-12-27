@@ -1,6 +1,7 @@
 id: lang_cpp
 name: "C++"
 badge: "C++"
+icon: "devicon-cplusplus-plain colored"
 enabled: true
 avatar_color: "#00599C"
 role_type: "language"

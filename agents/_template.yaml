@@ -4,6 +4,7 @@
 id: lang_example
 name: "Example Tech"
 badge: "EX"
+icon: "" # Optional Devicon class, e.g. "devicon-python-plain colored"
 enabled: false
 avatar_color: "#64748B"
 role_type: "language" # "language" | "infra" | "architect" | "qa"

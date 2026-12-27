@@ -1,6 +1,7 @@
 id: lang_html_css
 name: "HTML & CSS (Tailwind)"
 badge: "UI"
+icon: "devicon-html5-plain colored"
 enabled: true
 avatar_color: "#E34F26"
 role_type: "language"

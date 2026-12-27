@@ -1,6 +1,7 @@
 id: infra_sql
 name: "SQL (PostgreSQL / SQLite)"
 badge: "SQL"
+icon: "devicon-postgresql-plain colored"
 enabled: true
 avatar_color: "#336791"
 role_type: "infra"

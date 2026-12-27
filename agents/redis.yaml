@@ -1,6 +1,7 @@
 id: infra_redis
 name: "Redis"
 badge: "RDS"
+icon: "devicon-redis-plain colored"
 enabled: true
 avatar_color: "#DC382D"
 role_type: "infra"
