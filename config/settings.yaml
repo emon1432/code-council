@@ -1,0 +1,10 @@
+decision_mode: "democratic"       # "democratic" | "moderated"
+human_participation: "autonomous" # "autonomous" | "interactive"
+chat_language: "bn"               # "bn" | "en" | any language code/name
+ui_language: "bn"                 # "bn" | "en"
+allow_dynamic_summon: true        # agents can summon missing tech (e.g. MongoDB, Firebase) mid-debate
+auto_save_guests: false           # if true, summoned guests are saved permanently to agents/
+sound_effects: true               # subtle pop sound on new messages
+max_debate_rounds: 2              # 1 to 4
+smart_prefilter: true             # filter irrelevant agents to save API calls
+turn_delay_seconds: 4             # rate-limit safe spacing between LLM calls

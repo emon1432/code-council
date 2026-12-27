@@ -1,0 +1,20 @@
+# Copy this file to agents/<your_agent>.yaml and set enabled: true
+# Files starting with '_' are automatically ignored by agent_loader.py
+
+id: lang_example
+name: "Example Tech"
+badge: "EX"
+enabled: false
+avatar_color: "#64748B"
+role_type: "language" # "language" | "infra" | "architect" | "qa"
+role_category: "Category Name"
+personality: "Describe how this technology acts in the group chat."
+strengths:
+  - "Strength 1"
+  - "Strength 2"
+weaknesses:
+  - "Weakness 1"
+debate_style: "Witty, concise, technical"
+llm:
+  provider: "default" # "default" | "gemini" | "groq" | "openrouter" | "ollama"
+  model: "default"    # "default" or provider-specific model name
